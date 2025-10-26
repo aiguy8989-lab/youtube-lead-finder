@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-R">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YT Lead Finder</title>
+    <!-- 1. Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 2. Google Font (Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- 3. Icon Library (for stats) -->
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+    
+    <!-- 4. Custom Styles -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9; /* Lighter gray bg */
+        }
+
+        /* Simple spinning loader */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #ef4444; /* Red color */
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Custom card style */
+        .channel-card {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.75rem; /* 12px */
+            transition: all 0.2s ease-in-out;
+        }
+        .channel-card:hover {
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.07), 0 4px 6px -4px rgb(0 0 0 / 0.07);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap justify-between items-center gap-4">
+            <h1 class="text-2xl font-bold text-gray-900">
+                <span class="text-red-600">YT</span> Lead Finder
+            </h1>
+            <!-- API Key Input -->
+            <div class="w-full sm:w-auto sm:max-w-xs relative">
+                <input type="password" id="apiKey"
+                       class="block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm"
+                       placeholder="Enter API Key(s), comma-separated...">
+                <button id="saveApiButton" class="absolute inset-y-0 right-0 pr-3 flex items-center text-sm font-medium text-red-600 hover:text-red-800">
+                    Save
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- Search & Filter Controls -->
+        <form id="searchForm" class="bg-white p-6 rounded-lg shadow-lg">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Keyword -->
+                <div class="lg:col-span-1">
+                    <label for="keyword" class="block text-sm font-medium text-gray-700">Keyword</label>
+                    <input type="text" id="keyword"
+                           class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500"
+                           placeholder="e.g., 'tech review', 'vlog', 'cooking'">
+                </div>
+
+                <!-- Country -->
+                <div>
+                    <label for="country" class="block text-sm font-medium text-gray-700">Country (Strict)</label>
+                    <select id="country"
+                            class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm rounded-lg">
+                        <option value="">Any</option>
+                        <option value="US">United States</option>
+                        <option value="GB">United Kingdom</option>
+                        <option value="CA">Canada</option>
+                        <option value="AU">Australia</option>
+                        <option value="NZ">New Zealand</option>
+                        <option value="IN">India</option>
+                        <option value="SG">Singapore</option>
+                        <option value="AE">United Arab Emirates</option>
+                        <option value="ZA">South Africa</option>
+                        <option value="IE">Ireland</option>
+                        <option value="DE">Germany</option>
+                        <option value="FR">France</option>
+                        <option value="BR">Brazil</option>
+                        <option value="JP">Japan</option>
+                    </select>
+                </div>
+                
+                <!-- Category -->
+                <div>
+                    <label for="category" class="block text-sm font-medium text-gray-700">Category</label>
+                    <select id="category"
+                            class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm rounded-lg">
+                        <option value="">Any</option>
+                        <option value="1">Film & Animation</option>
+                        <option value="2">Autos & Vehicles</option>
+                        <option value="10">Music</option>
+                        <option value="15">Pets & Animals</option>
+                        <option value="17">Sports</option>
+                        <option value="20">Gaming</option>
+                        <option value="22">People & Blogs</option>
+                        <option value="23">Comedy</option>
+                        <option value="24">Entertainment</option>
+                        <option value="25">News & Politics</option>
+                        <option value="26">Howto & Style</option>
+                        <option value="27">Education</option>
+                        <option value="28">Science & Technology</option>
+                    </select>
+                </div>
+
+                <!-- Subscriber Range -->
+                <div>
+                    <label for="subscriberRange" class="block text-sm font-medium text-gray-700">Subscribers</label>
+                    <select id="subscriberRange"
+                            class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm rounded-lg">
+                        <option value="0-999999999">Any</option>
+                        <option value="500-1000">500 - 1k</option>
+                        <option value="1000-5000">1k - 5k</option>
+                        <option value="5000-10000">5k - 10k</option>
+                        <option value="10000-50000">10k - 50k</option>
+                        <option value="50000-100000">50k - 100k</option>
+                        <option value="100000-999999999">100k+</option>
+                    </select>
+                </div>
+                
+                <!-- Sort By -->
+                <div>
+                    <label for="sortBy" class="block text-sm font-medium text-gray-700">Sort By</label>
+                    <select id="sortBy"
+                            class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm rounded-lg">
+                        <option value="subscribers">Subscribers (Desc)</option>
+                        <option value="lastUpload">Last Upload (Newest)</option>
+                        <option value="views">Total Views (Desc)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Search Button -->
+            <div class="text-right mt-6">
+                <button type="submit" id="searchButton"
+                        class="inline-flex justify-center py-2 px-6 border border-transparent shadow-sm text-sm font-medium rounded-lg text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors">
+                    Search
+                </button>
+            </div>
+        </form>
+
+        <!-- Results Section -->
+        <div class="mt-8">
+            <!-- Loader -->
+            <div id="loader" class="loader hidden"></div>
+
+            <!-- Messages -->
+            <div id="message" class="text-center p-6 text-gray-600"></div>
+            
+            <!-- Export Button -->
+            <div id="exportContainer" class="p-4 text-right hidden">
+                 <button id="exportCsv"
+                        class="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+                    <svg class="-ml-1 mr-2 h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                    </svg>
+                    Export to CSV
+                </button>
+            </div>
+
+            <!-- Results Grid -->
+            <div id="resultsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 hidden">
+                <!-- Channel cards will be injected here by JavaScript -->
+            </div>
+        </div>
+        
+        <!-- Custom Modal for Messages -->
+        <div id="modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
+          <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="mt-3 text-center">
+              <h3 class="text-lg leading-6 font-medium text-gray-900" id="modalTitle"></h3>
+              <div class="mt-2 px-7 py-3">
+                <p class="text-sm text-gray-500" id="modalMessage"></p>
+              </div>
+              <div class="items-center px-4 py-3">
+                <button id="modalOkButton" class="px-4 py-2 bg-red-600 text-white text-base font-medium rounded-md w-full shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500">
+                  OK
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+    </main>
+
+    <!-- 4. Main Application JavaScript -->
+    <script>
+        // --- DOM Elements ---
+        const searchForm = document.getElementById('searchForm');
+        const searchButton = document.getElementById('searchButton');
+        const apiKeyInput = document.getElementById('apiKey');
+        const saveApiButton = document.getElementById('saveApiButton');
+        const keywordInput = document.getElementById('keyword');
+        const countryInput = document.getElementById('country');
+        const categoryInput = document.getElementById('category');
+        const subscriberRangeInput = document.getElementById('subscriberRange');
+        const sortInput = document.getElementById('sortBy');
+        
+        const loader = document.getElementById('loader');
+        const message = document.getElementById('message');
+        const exportContainer = document.getElementById('exportContainer');
+        const exportCsvButton = document.getElementById('exportCsv');
+        const resultsGrid = document.getElementById('resultsGrid');
+        
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMessage = document.getElementById('modalMessage');
+        const modalOkButton = document.getElementById('modalOkButton');
+
+        // --- Global State ---
+        let resultsData = []; // To store data for CSV export
+        const API_BASE_URL = 'https://www.googleapis.com/youtube/v3';
+        const API_KEY_STORAGE = 'ytLeadFinderApiKey';
+        let apiKeyRotationIndex = 0; // For key rotation
+
+        // --- Event Listeners ---
+        document.addEventListener('DOMContentLoaded', loadSavedApiKey);
+        searchForm.addEventListener('submit', handleSearch);
+        exportCsvButton.addEventListener('click', exportToCsv);
+        saveApiButton.addEventListener('click', saveApiKey);
+        modalOkButton.addEventListener('click', () => modal.classList.add('hidden'));
+
+
+        /**
+         * Saves the API key(s) to localStorage.
+         */
+        function saveApiKey(e) {
+            e.preventDefault(); // Prevent form submission
+            const apiKey = apiKeyInput.value.trim();
+            if (apiKey) {
+                try {
+                    localStorage.setItem(API_KEY_STORAGE, apiKey);
+                    showModal('API Key(s) Saved', 'Your API key(s) have been saved in this browser.');
+                } catch (error) {
+                    console.error('Failed to save API key:', error);
+                    showModal('Error', 'Could not save API key(s). Local storage might be disabled.');
+                }
+            } else {
+                showModal('Error', 'Please enter at least one API key to save.');
+            }
+        }
+
+        /**
+         * Loads the API key(s) from localStorage on page load.
+         */
+        function loadSavedApiKey() {
+            try {
+                const savedKey = localStorage.getItem(API_KEY_STORAGE);
+                if (savedKey) {
+                    apiKeyInput.value = savedKey;
+                }
+            } catch (error) {
+                console.error('Failed to load API key:', error);
+            }
+        }
+        
+        /**
+         * Gets the next API key from the comma-separated list.
+         */
+        function getNextApiKey() {
+            const allKeys = apiKeyInput.value.trim().split(',').filter(k => k.length > 0);
+            if (allKeys.length === 0) {
+                return null;
+            }
+            // Get the key at the current index
+            const key = allKeys[apiKeyRotationIndex];
+            // Move the index to the next key for the *next* search
+            apiKeyRotationIndex = (apiKeyRotationIndex + 1) % allKeys.length; 
+            console.log(`Using API Key index ${apiKeyRotationIndex} (Key: ...${key.slice(-4)})`);
+            return key;
+        }
+
+        /**
+         * Main function to handle the search form submission.
+         */
+        async function handleSearch(e) {
+            e.preventDefault();
+            
+            // 1. Get and validate inputs
+            const apiKey = getNextApiKey(); // Use key rotation
+            const keyword = keywordInput.value.trim();
+            const regionCode = countryInput.value;
+            const categoryId = categoryInput.value;
+            const { minSubscribers, maxSubscribers } = parseSubscriberRange(subscriberRangeInput.value);
+            const sortBy = sortInput.value;
+
+            if (!apiKey) {
+                showMessage('Please enter at least one YouTube API Key.', 'error');
+                return;
+            }
+            if (!keyword) {
+                showMessage('Please enter a keyword to search.', 'error');
+                return;
+            }
+
+            // 2. Reset UI
+            setLoading(true);
+            resultsData = [];
+            resultsGrid.innerHTML = ''; // Clear grid
+            resultsGrid.classList.add('hidden');
+            exportContainer.classList.add('hidden');
+            showMessage('Searching for channels... This may take a moment.', 'loading');
+
+            try {
+                // --- API Logic ---
+                // Step 1: Fetch videos to find unique, active channels
+                const channelMap = await fetchVideoPages(apiKey, keyword, regionCode, categoryId);
+
+                if (channelMap.size === 0) {
+                    showMessage('No active channels found matching your keyword and filters.', 'info');
+                    setLoading(false);
+                    return;
+                }
+                
+                showMessage(`Found ${channelMap.size} unique channels. Fetching details...`, 'loading');
+
+                // Step 2: Get stats AND description for all unique channels in batches.
+                const allChannelIds = Array.from(channelMap.keys());
+                const channelChunks = chunkArray(allChannelIds, 50); // Max 50 IDs per 'channels' request
+                let allChannelData = [];
+
+                for (const idBatch of channelChunks) {
+                    const channelsParams = new URLSearchParams({
+                        part: 'snippet,statistics', // 'snippet' includes description, stats has video/view count
+                        id: idBatch.join(','),
+                        maxResults: 50,
+                        key: apiKey,
+                    });
+
+                    const channelsResponse = await fetch(`${API_BASE_URL}/channels?${channelsParams}`);
+                    const channelsData = await channelsResponse.json();
+
+                    if (channelsData.error) {
+                        throw new Error(channelsData.error.message);
+                    }
+                    
+                    allChannelData.push(...channelsData.items);
+                }
+
+
+                // Step 4: Combine, filter, and sort the data.
+                const combinedData = allChannelData
+                    .map(channel => ({
+                        id: channel.id,
+                        name: channel.snippet.title,
+                        handle: channel.snippet.customUrl || 'N/A',
+                        thumbnail: channel.snippet.thumbnails.medium.url, // Use medium for better quality
+                        subscribers: parseInt(channel.statistics.subscriberCount, 10),
+                        videoCount: parseInt(channel.statistics.videoCount, 10),
+                        viewCount: parseInt(channel.statistics.viewCount, 10),
+                        lastUpload: channelMap.get(channel.id) || 'N/A', // Get last upload from our video search
+                        country: channel.snippet.country || 'N/A',
+                        description: channel.snippet.description || ''
+                    }))
+                    .filter(c => { // *** NEW: Strict Country Filter ***
+                        if (!regionCode) return true; // 'Any' country passes
+                        return c.country.toUpperCase() === regionCode.toUpperCase();
+                    })
+                    .filter(c => // Subscriber filter
+                        c.subscribers >= minSubscribers && c.subscribers <= maxSubscribers
+                    );
+                
+                // Sort based on user selection
+                if (sortBy === 'subscribers') {
+                    combinedData.sort((a, b) => b.subscribers - a.subscribers);
+                } else if (sortBy === 'lastUpload') {
+                    combinedData.sort((a, b) => new Date(b.lastUpload) - new Date(a.lastUpload));
+                } else if (sortBy === 'views') {
+                    combinedData.sort((a, b) => b.viewCount - a.viewCount);
+                }
+
+                resultsData = combinedData; // Save for CSV export
+
+                // 5. Render results
+                renderResults(resultsData);
+
+            } catch (error)
+ {
+                console.error('Search failed:', error);
+                showMessage(`Error: ${error.message}. Check your API key and quota.`, 'error');
+            } finally {
+                setLoading(false);
+            }
+        }
+        
+        /**
+         * Fetches multiple pages of video search results to compile a list of unique channels.
+         */
+        async function fetchVideoPages(apiKey, keyword, regionCode, categoryId, maxChannels = 100) {
+            const uniqueChannels = new Map(); // Stores channelId -> lastUploadDate
+            let pageToken = null;
+            let pagesFetched = 0;
+            const MAX_PAGES_TO_FETCH = 5; // Safety limit to protect API quota
+
+            do {
+                const searchParams = new URLSearchParams({
+                    part: 'snippet',
+                    q: keyword,
+                    type: 'video',
+                    order: 'date', // Get most recent videos
+                    maxResults: 50,
+                    key: apiKey,
+                });
+                
+                // Note: regionCode here *biases* search, but we filter on channel data later.
+                if (regionCode) searchParams.append('regionCode', regionCode); 
+                if (categoryId) searchParams.append('videoCategoryId', categoryId);
+                if (pageToken) searchParams.append('pageToken', pageToken);
+
+                const searchResponse = await fetch(`${API_BASE_URL}/search?${searchParams}`);
+                const searchData = await searchResponse.json();
+
+                if (searchData.error) {
+                    throw new Error(searchData.error.message);
+                }
+                
+                if (searchData.items) {
+                     for (const item of searchData.items) {
+                        const channelId = item.snippet.channelId;
+                        if (!uniqueChannels.has(channelId)) {
+                            // Only add if new, preserving the *most recent* upload date
+                            uniqueChannels.set(channelId, item.snippet.publishedAt);
+                        }
+                    }
+                }
+
+                pageToken = searchData.nextPageToken;
+                pagesFetched++;
+                
+                showMessage(`Searching page ${pagesFetched}... Found ${uniqueChannels.size} unique channels...`, 'loading');
+
+            } while (pageToken && uniqueChannels.size < maxChannels && pagesFetched < MAX_PAGES_TO_FETCH);
+            
+            return uniqueChannels;
+        }
+
+        /**
+         * Renders the final data into the HTML grid.
+         */
+        function renderResults(data) {
+            resultsGrid.innerHTML = ''; // Clear previous results
+
+            if (data.length === 0) {
+                showMessage('No channels found matching your criteria.', 'info');
+                return;
+            }
+
+            // Populate grid
+            data.forEach(channel => {
+                const card = document.createElement('div');
+                card.className = 'channel-card shadow-lg overflow-hidden';
+                
+                const channelUrl = `https://www.youtube.com/channel/${channel.id}`;
+                const handleUrl = channel.handle.startsWith('@') ? `https://www.youtube.com/${channel.handle}` : '#';
+                
+                card.innerHTML = `
+                    <div class="p-5">
+                        <div class="flex items-start gap-4">
+                            <!-- Logo -->
+                            <img class="h-16 w-16 rounded-full" 
+                                 src="${channel.thumbnail}" 
+                                 alt="${channel.name} thumbnail" 
+                                 onerror="this.src='https://placehold.co/64x64/ef4444/ffffff?text=?';">
+                            
+                            <div class="flex-1">
+                                <!-- Channel Name, Country -->
+                                <div class="flex justify-between items-center">
+                                    <h3 class="text-lg font-semibold text-gray-900 truncate" title="${escapeHtml(channel.name)}">
+                                        ${escapeHtml(channel.name)}
+                                    </h3>
+                                    <span class="text-xs font-medium bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">${channel.country}</span>
+                                </div>
+                                <!-- Handle -->
+                                <a href="${handleUrl}" target="_blank" rel="noopener noreferrer" class="text-sm text-gray-500 hover:text-red-600 truncate">
+                                    ${escapeHtml(channel.handle)}
+                                </a>
+                                <!-- Last Upload -->
+                                <p class="text-xs text-gray-400 mt-1">
+                                    Last Upload: ${formatDate(channel.lastUpload)}
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <p class="text-sm text-gray-700 mt-4 line-clamp-3" title="${escapeHtml(channel.description)}">
+                            ${escapeHtml(channel.description)}
+                        </p>
+
+                        <!-- Stats -->
+                        <div class="grid grid-cols-3 gap-4 text-center mt-5 pt-4 border-t border-gray-100">
+                            <div>
+                                <div class="text-sm font-semibold text-red-600">${formatNumber(channel.subscribers)}</div>
+                                <div class="text-xs text-gray-500 uppercase">Subscribers</div>
+                            </div>
+                            <div>
+                                <div class="text-sm font-semibold text-gray-700">${formatNumber(channel.videoCount)}</div>
+                                <div class="text-xs text-gray-500 uppercase">Videos</div>
+                            </div>
+                            <div>
+                                <div class="text-sm font-semibold text-gray-700">${formatNumber(channel.viewCount)}</div>
+                                <div class="text-xs text-gray-500 uppercase">Views</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Link -->
+                        <a href="${channelUrl}" target="_blank" rel="noopener noreferrer" 
+                           class="block w-full text-center mt-5 px-4 py-2 border border-transparent rounded-lg text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 transition-colors">
+                           View Channel
+                        </a>
+                    </div>
+                `;
+                resultsGrid.appendChild(card);
+            });
+
+            // Show grid and export button
+            resultsGrid.classList.remove('hidden');
+            exportContainer.classList.remove('hidden');
+            showMessage(`Displaying ${data.length} channels.`, 'info');
+        }
+
+        /**
+         * Exports the currently stored resultsData to a CSV file.
+         */
+        function exportToCsv() {
+            if (resultsData.length === 0) {
+                showModal('No Data', 'There is no data to export.');
+                return;
+            }
+
+            const headers = ['Channel Name', '@Handle', 'Subscriber Count', 'Video Count', 'View Count', 'Last Upload Date', 'Country', 'Channel URL', 'Channel Description'];
+            
+            // Function to escape CSV fields
+            const escapeCsv = (field) => {
+                if (field === null || field === undefined) return '';
+                let str = String(field);
+                if (str.includes(',') || str.includes('\n') || str.includes('"')) {
+                    return `"${str.replace(/"/g, '""')}"`;
+                }
+                return str;
+            };
+
+            const rows = resultsData.map(c => [
+                escapeCsv(c.name),
+                escapeCsv(c.handle),
+                c.subscribers,
+                c.videoCount,
+                c.viewCount,
+                c.lastUpload,
+                escapeCsv(c.country),
+                `https://www.youtube.com/channel/${c.id}`,
+                escapeCsv(c.description)
+            ].join(','));
+
+            const csvContent = [
+                headers.join(','),
+                ...rows
+            ].join('\n');
+
+            // Create and trigger download
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'yt_leads_export.csv');
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // --- Helper Functions ---
+
+        /**
+         * Splits an array into chunks of a specific size.
+         */
+        function chunkArray(array, size) {
+            const chunks = [];
+            for (let i = 0; i < array.length; i += size) {
+                chunks.push(array.slice(i, i + size));
+            }
+            return chunks;
+        }
+
+        /**
+         * Parses the subscriber range string (e.g., "1000-5000") into min/max numbers.
+         */
+        function parseSubscriberRange(rangeValue) {
+            const parts = rangeValue.split('-');
+            return {
+                minSubscribers: parseInt(parts[0], 10),
+                maxSubscribers: parseInt(parts[1], 10)
+            };
+        }
+        
+        /**
+         * Toggles the loading state of the UI.
+         */
+        function setLoading(isLoading) {
+            if (isLoading) {
+                loader.classList.remove('hidden');
+                searchButton.disabled = true;
+                searchButton.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                loader.classList.add('hidden');
+                searchButton.disabled = false;
+                searchButton.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        /**
+         * Displays a message to the user.
+         */
+        function showMessage(text, type = 'info') {
+            message.textContent = text;
+            message.classList.remove('text-red-600', 'text-gray-600', 'text-blue-600');
+            
+            if (type === 'error') {
+                message.classList.add('text-red-600');
+            } else if (type === 'info') {
+                 message.classList.add('text-blue-600');
+            } else if (type === 'loading') {
+                message.classList.add('text-gray-600');
+            } else if (type === 'clear') {
+                message.textContent = '';
+            }
+        }
+        
+        /**
+         * Shows a modal popup.
+         */
+        function showModal(title, text) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = text;
+            modal.classList.remove('hidden');
+        }
+
+        /**
+         * Formats a large number into a more readable string (e.g., 1.5M).
+         */
+        function formatNumber(num) {
+            if (!num && num !== 0) return '0';
+            if (num >= 1_000_000_000) {
+                return (num / 1_000_000_000).toFixed(1) + 'B';
+            }
+            if (num >= 1_000_000) {
+                return (num / 1_000_000).toFixed(1) + 'M';
+            }
+            if (num >= 1_000) {
+                return (num / 1_000).toFixed(1) + 'K';
+            }
+            return num.toString();
+        }
+
+        /**
+         * Formats an ISO date string into a simple local date.
+         */
+        function formatDate(isoString) {
+            if (!isoString || isoString === 'N/A') return 'N/A';
+            try {
+                return new Date(isoString).toLocaleDateString(undefined, {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+            } catch (e) {
+                return 'N/A';
+            }
+        }
+        
+        /**
+         * Escapes HTML strings to prevent XSS.
+         */
+        function escapeHtml(unsafe) {
+            if (!unsafe) return '';
+            return unsafe
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+        }
+        
+        // Initial message
+        showMessage('Enter your API key(s) and a keyword to begin.', 'info');
+    </script>
+</body>
+</html>
+
